@@ -1859,6 +1859,21 @@ function testTree(module: TestModule | TestSuite, tree: any = {}, fnFn?: boolean
   return tree
 }
 
+test('does not collect method calls on variables named like tests', async () => {
+  const testModule = await collectTests(`
+    import { test, expect } from 'vitest'
+
+    test('real test', () => {
+      const testSet = new Set(['a'])
+      const f = 'a'
+      expect(testSet.has(f)).toBe(true)
+      const itemList = []
+      itemList.push(f)
+    })
+`)
+  expect(Object.keys(testModule)).toEqual(['real test'])
+})
+
 function testItem(
   testCase: TestCase,
   // A function returning a function (like test.runIf()('name'))
