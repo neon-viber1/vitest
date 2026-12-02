@@ -78,6 +78,20 @@ const INTERMEDIATE_CALL_PROPERTIES = new Set([
   'override',
 ])
 
+const EXACT_NAMES = new Set(['it', 'test', 'describe', 'suite'])
+
+const MODIFIER_PROPERTIES = new Set([
+  ...INTERMEDIATE_CALL_PROPERTIES,
+  'skip',
+  'only',
+  'todo',
+  'concurrent',
+  'sequential',
+  'fails',
+  'shuffle',
+  'Vitest',
+])
+
 function isTestFunctionName(name: string) {
   return name === 'it' || name === 'test' || name.startsWith('test') || name.endsWith('Test')
 }
@@ -218,6 +232,13 @@ function astParseFile(filepath: string, code: string) {
         return
       }
       const properties = getProperties(callee)
+      if (
+        !EXACT_NAMES.has(name) &&
+        properties.some((prop) => !MODIFIER_PROPERTIES.has(prop) && !isVitestFunctionName(prop))
+      ) {
+        verbose?.(`Skipping ${name} (unknown property)`)
+        return
+      }
       const property = callee?.property?.name
       // intermediate calls like .each(), .for() will be picked up in the next iteration
       if (property && INTERMEDIATE_CALL_PROPERTIES.has(property)) {
