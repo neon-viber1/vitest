@@ -17,6 +17,7 @@ import { startVitestModuleRunner } from '../moduleRunner/startVitestModuleRunner
 import { run } from '../runBaseTests'
 import { setupEnv } from '../setup-common'
 import { getSafeWorkerState, provideWorkerState } from '../utils'
+import { prewarmModuleGraph } from './prewarm'
 
 let _moduleRunner: TestModuleRunner
 
@@ -188,6 +189,17 @@ export async function runBaseTests(
       state.evaluatedModules.invalidateModule(module)
     })
   })
+
+  // setup files import modules before the test file is requested, so the
+  // warm snapshot is only complete if the server has seen the test files by then
+  if (
+    state.config.isolate &&
+    state.config.experimental.viteModuleRunner !== false &&
+    // per-module transform durations are only recorded for direct fetches
+    !(state.config.experimental.importDurations.limit > 0)
+  ) {
+    await prewarmModuleGraph(state, _currentEnvironment)
+  }
 
   const moduleRunner = await startModuleRunner({
     state,
