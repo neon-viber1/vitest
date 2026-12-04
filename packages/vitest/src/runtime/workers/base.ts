@@ -192,7 +192,12 @@ export async function runBaseTests(
 
   // setup files import modules before the test file is requested, so the
   // warm snapshot is only complete if the server has seen the test files by then
-  if (state.config.isolate && state.config.experimental.viteModuleRunner !== false) {
+  if (
+    state.config.isolate &&
+    state.config.experimental.viteModuleRunner !== false &&
+    // per-module transform durations are only recorded for direct fetches
+    !(state.config.experimental.importDurations.limit > 0)
+  ) {
     await prewarmModuleGraph(state, _currentEnvironment)
   }
 
