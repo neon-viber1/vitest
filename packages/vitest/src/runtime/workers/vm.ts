@@ -24,6 +24,7 @@ import { provideWorkerState } from '../utils'
 import { CodeCache } from '../vm/code-cache'
 import { FileMap } from '../vm/file-map'
 import { captureContextKeys, setActiveVmExecutor, stripDisposedContext } from '../vm/utils'
+import { prewarmModuleGraph } from './prewarm'
 
 const entryFile = pathToFileURL(resolve(distDir, 'workers/runVmTests.js')).href
 
@@ -55,12 +56,7 @@ export async function runVmTests(
   // busy setting up the environment (jsdom takes ~0.5s per worker) —
   // the server is otherwise idle during that window on a cold start.
   if (environment.prewarmModules !== false) {
-    rpc
-      .prewarmModuleGraph(
-        environment.viteEnvironment || environment.name,
-        ctx.files.map((file) => file.filepath),
-      )
-      .catch(() => {})
+    void prewarmModuleGraph(state, environment)
   }
 
   if (!environment.setupVM) {
