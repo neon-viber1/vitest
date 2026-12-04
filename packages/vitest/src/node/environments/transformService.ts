@@ -230,7 +230,7 @@ export class ModuleTransformService {
     if ('code' in result) {
       this.fsCache.recordTransform(cachePath)
     }
-    const imports = this.getCachedImports(environment, moduleGraphModule)
+    const imports = await this.getCachedImports(environment, moduleGraphModule)
     const map = moduleGraphModule.transformResult?.map
     const mappings = map && !('version' in map) && map.mappings === ''
     const coverageData = this.fsCache.getCoverageData(environment, moduleGraphModule.id!)
@@ -252,20 +252,30 @@ export class ModuleTransformService {
     return cachedResult
   }
 
-  private getCachedImports(
+  private async getCachedImports(
     environment: DevEnvironment,
     node: EnvironmentModuleNode,
-  ): CachedModuleImports {
+  ): Promise<CachedModuleImports> {
     const imports: CachedModuleImports = { urls: [], ids: {} }
-    node.importedModules.forEach(({ url, id }) => {
+    // modules that the code does not import were added with `this.addWatchFile`
+    const codeImports = new Set([
+      ...(node.transformResult?.deps ?? []),
+      ...(node.transformResult?.dynamicDeps ?? []),
+    ])
+    const watchedFiles: string[] = []
+    node.importedModules.forEach(({ url, id, file }) => {
       if (id == null) {
         return
+      }
+      if (file && !isVirtualFile(file) && !codeImports.has(url)) {
+        watchedFiles.push(file)
       }
       imports.urls.push(url)
       if (id !== urlToId(environment, url)) {
         imports.ids[url] = id
       }
     })
+    imports.watchedFiles = await this.fsCache.hashWatchedFiles(watchedFiles)
     return imports
   }
 
@@ -375,6 +385,11 @@ export class ModuleTransformService {
 
     const importedModules = await this.resolveCachedImports(environment, cachedModule)
     if (!importedModules) {
+      return
+    }
+
+    if (await this.fsCache.hasChangedWatchedFiles(cachedModule.imports.watchedFiles)) {
+      debugFs?.(`${c.red('[stale]')} a watched file of ${cachedModule.id} changed`)
       return
     }
 

@@ -13,6 +13,8 @@ In watch mode, Vitest caches all transformed files in memory, which makes reruns
 
 A single cache directory is shared by every project in the workspace. By default it lives in `node_modules` at the workspace root (so it is naturally invalidated when dependencies are reinstalled); use [`fsModuleCachePath`](/config/fsmodulecachepath) to change its location. You can delete the cache by running [`vitest --clearCache`](/guide/cli#clearcache).
 
+Files that a plugin declares with `this.addWatchFile` while transforming a module are tracked by content: when one of them changes or disappears, Vitest transforms the module again.
+
 If the config and the CLI do not set this option, Vitest reads it from the `VITEST_FS_MODULE_CACHE` environment variable. Set it to `false` to disable the cache without changing the project:
 
 ```shell
