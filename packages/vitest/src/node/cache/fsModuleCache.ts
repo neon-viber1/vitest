@@ -274,6 +274,31 @@ export class FileSystemModuleCache {
     }
   }
 
+  async hashWatchedFiles(files: string[]): Promise<Record<string, string> | undefined> {
+    const entries = await Promise.all(
+      files.map(async (file) => [file, await hashFile(file)] as const),
+    )
+    const watchedFiles: Record<string, string> = {}
+    for (const [file, fileHash] of entries) {
+      if (fileHash != null) {
+        watchedFiles[file] = fileHash
+      }
+    }
+    return Object.keys(watchedFiles).length ? watchedFiles : undefined
+  }
+
+  async hasChangedWatchedFiles(watchedFiles: Record<string, string> | undefined): Promise<boolean> {
+    if (!watchedFiles) {
+      return false
+    }
+    const results = await Promise.all(
+      Object.entries(watchedFiles).map(
+        async ([file, fileHash]) => (await hashFile(file)) !== fileHash,
+      ),
+    )
+    return results.includes(true)
+  }
+
   private toBase64(obj: unknown) {
     const json = stringify(obj)
     return Buffer.from(json).toString('base64')
@@ -701,6 +726,14 @@ async function removeDirectory(directory: string): Promise<void> {
   await rm(detachedPath, { force: true, recursive: true })
 }
 
+async function hashFile(file: string): Promise<string | undefined> {
+  try {
+    return hash('sha1', await readFile(file), 'hex')
+  } catch {
+    return undefined
+  }
+}
+
 export interface CachedInlineModuleMeta {
   id: string
   file: string | null
@@ -720,6 +753,8 @@ export interface CachedModuleImports {
   urls: string[]
   // resolved ids that differ from the id derived from the url
   ids: Record<string, string>
+  // content hashes of the files a plugin added with `this.addWatchFile`
+  watchedFiles?: Record<string, string>
 }
 
 /**
