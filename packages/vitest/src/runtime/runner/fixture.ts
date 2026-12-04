@@ -442,17 +442,29 @@ export function withFixtures(fn: Function, options?: WithFixturesOptions) {
           continue
         }
         cachedFixtures.add(fixture)
-
-        try {
-          context[fixture.name] = await resolveTestFixtureValue(fixture, context, cleanupFnArray)
-        } catch (error) {
-          cachedFixtures.delete(fixture)
-          throw error
-        }
-
         cleanupFnArray.push(() => {
           cachedFixtures.delete(fixture)
         })
+
+        // the test can time out before the fixture is resolved
+        const isAttemptFinished = () => cleanupFnArrayMap.get(context) !== cleanupFnArray
+        const fixtureCleanups: Array<() => void | Promise<void>> = []
+        let value: unknown
+        try {
+          value = await resolveTestFixtureValue(fixture, context, fixtureCleanups)
+        } catch (error) {
+          if (!isAttemptFinished()) {
+            cachedFixtures.delete(fixture)
+          }
+          throw error
+        }
+
+        if (isAttemptFinished()) {
+          await runFixtureCleanups(fixtureCleanups)
+          return
+        }
+        cleanupFnArray.push(...fixtureCleanups)
+        context[fixture.name] = value
       } else {
         const resolvedValue = await resolveScopeFixtureValue(fixtures, suite, fixture)
         context[fixture.name] = resolvedValue
