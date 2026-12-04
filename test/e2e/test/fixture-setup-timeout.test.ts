@@ -1,37 +1,33 @@
 import { expect, test } from 'vitest'
 import { runInlineTests } from '../../test-utils'
 
-const waitForLateSetup = `
-test('wait for late setup', async () => {
-  await new Promise(r => setTimeout(r, 400))
-})
-`
-
 test('fixture whose setup timed out is set up again on retry', async () => {
   const { stdout, stderr, errorTree } = await runInlineTests({
     'basic.test.ts': `
       import { expect, test } from 'vitest'
 
       let attempts = 0
+      let releaseFirstSetup = () => {}
 
       const extended = test.extend<{ value: string }>({
         value: async ({}, use) => {
           const attempt = ++attempts
           console.log('>> setup value', attempt)
           if (attempt === 1) {
-            await new Promise(r => setTimeout(r, 300))
+            await new Promise<void>(r => { releaseFirstSetup = r })
+          } else {
+            releaseFirstSetup()
           }
           await use('ready')
           console.log('>> teardown value', attempt)
         },
       })
 
-      extended('test1', { retry: 1, timeout: 100 }, ({ value }) => {
+      extended('test1', { retry: 1, timeout: 500 }, ({ value }) => {
         console.log('>> test1', value)
         expect(value).toBe('ready')
         expect(attempts).toBe(2)
       })
-      ${waitForLateSetup}
     `,
   })
 
@@ -40,14 +36,13 @@ test('fixture whose setup timed out is set up again on retry', async () => {
     ">> setup value 1
     >> setup value 2
     >> test1 ready
-    >> teardown value 2
-    >> teardown value 1"
+    >> teardown value 1
+    >> teardown value 2"
   `)
   expect(errorTree()).toMatchInlineSnapshot(`
     {
       "basic.test.ts": {
         "test1": "passed",
-        "wait for late setup": "passed",
       },
     }
   `)
@@ -59,22 +54,24 @@ test('builder fixture whose setup timed out is set up again on retry', async () 
       import { expect, test } from 'vitest'
 
       let attempts = 0
+      let releaseFirstSetup = () => {}
 
       const extended = test.extend('value', async () => {
         const attempt = ++attempts
         console.log('>> setup value', attempt)
         if (attempt === 1) {
-          await new Promise(r => setTimeout(r, 300))
+          await new Promise<void>(r => { releaseFirstSetup = r })
+        } else {
+          releaseFirstSetup()
         }
         return 'ready'
       })
 
-      extended('test1', { retry: 1, timeout: 100 }, ({ value }) => {
+      extended('test1', { retry: 1, timeout: 500 }, ({ value }) => {
         console.log('>> test1', value)
         expect(value).toBe('ready')
         expect(attempts).toBe(2)
       })
-      ${waitForLateSetup}
     `,
   })
 
@@ -88,7 +85,6 @@ test('builder fixture whose setup timed out is set up again on retry', async () 
     {
       "basic.test.ts": {
         "test1": "passed",
-        "wait for late setup": "passed",
       },
     }
   `)
@@ -101,6 +97,7 @@ test('dependent fixture whose setup timed out is set up again on retry', async (
 
       let attemptsA = 0
       let attemptsB = 0
+      let releaseFirstSetup = () => {}
 
       const extended = test.extend<{ a: string; b: string }>({
         a: async ({}, use) => {
@@ -113,18 +110,19 @@ test('dependent fixture whose setup timed out is set up again on retry', async (
           const attempt = ++attemptsB
           console.log('>> setup b', attempt)
           if (attempt === 1) {
-            await new Promise(r => setTimeout(r, 300))
+            await new Promise<void>(r => { releaseFirstSetup = r })
+          } else {
+            releaseFirstSetup()
           }
           await use(a + 'b')
           console.log('>> teardown b', attempt)
         },
       })
 
-      extended('test1', { retry: 1, timeout: 100 }, ({ b }) => {
+      extended('test1', { retry: 1, timeout: 500 }, ({ b }) => {
         console.log('>> test1', b)
         expect(b).toBe('ab')
       })
-      ${waitForLateSetup}
     `,
   })
 
@@ -136,15 +134,14 @@ test('dependent fixture whose setup timed out is set up again on retry', async (
     >> setup a 2
     >> setup b 2
     >> test1 ab
+    >> teardown b 1
     >> teardown b 2
-    >> teardown a 2
-    >> teardown b 1"
+    >> teardown a 2"
   `)
   expect(errorTree()).toMatchInlineSnapshot(`
     {
       "basic.test.ts": {
         "test1": "passed",
-        "wait for late setup": "passed",
       },
     }
   `)
@@ -199,20 +196,23 @@ test('fixture whose setup timed out is set up again by the next test', async () 
       import { expect, test } from 'vitest'
 
       let attempts = 0
+      let releaseFirstSetup = () => {}
 
       const extended = test.extend<{ value: string }>({
         value: async ({}, use) => {
           const attempt = ++attempts
           console.log('>> setup value', attempt)
           if (attempt === 1) {
-            await new Promise(r => setTimeout(r, 300))
+            await new Promise<void>(r => { releaseFirstSetup = r })
+          } else {
+            releaseFirstSetup()
           }
           await use('ready ' + attempt)
           console.log('>> teardown value', attempt)
         },
       })
 
-      extended.fails('test1', { timeout: 100 }, ({ value }) => {
+      extended.fails('test1', { timeout: 500 }, ({ value }) => {
         console.log('>> test1', value)
       })
 
@@ -220,7 +220,6 @@ test('fixture whose setup timed out is set up again by the next test', async () 
         console.log('>> test2', value)
         expect(value).toBe('ready 2')
       })
-      ${waitForLateSetup}
     `,
   })
 
@@ -229,15 +228,14 @@ test('fixture whose setup timed out is set up again by the next test', async () 
     ">> setup value 1
     >> setup value 2
     >> test2 ready 2
-    >> teardown value 2
-    >> teardown value 1"
+    >> teardown value 1
+    >> teardown value 2"
   `)
   expect(errorTree()).toMatchInlineSnapshot(`
     {
       "basic.test.ts": {
         "test1": "passed",
         "test2": "passed",
-        "wait for late setup": "passed",
       },
     }
   `)
