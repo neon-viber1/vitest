@@ -166,6 +166,13 @@ export function mockObject(
       }
 
       if (isFunction) {
+        // exotic containers such as `process.env` coerce assigned values
+        if (newContainer[property] !== value) {
+          try {
+            delete newContainer[property]
+          } catch {}
+          continue
+        }
         const mock = createMock(newContainer[property])
         newContainer[property] = mock
       }
