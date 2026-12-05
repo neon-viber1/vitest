@@ -71,6 +71,10 @@ const PROJECT_CLI_OVERRIDES = [
   'inspectBrk',
   'fileParallelism',
   'maxWorkers',
+  'maxConcurrency',
+  'execArgv',
+  'expect',
+  'diff',
   'tagsFilter',
   'browser',
   'experimental',
@@ -118,6 +122,10 @@ export async function resolveProjectEntries(
       }
       return acc
     }, {} as UserConfig)
+    // a relative path is resolved against the CLI root, not the project root
+    if (typeof cliOverrides.diff === 'string') {
+      cliOverrides.diff = globalConfig.diff
+    }
     const containerConfigFiles: string[] = []
     const context: ProjectsResolutionContext = {
       harness,

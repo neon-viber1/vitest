@@ -1292,3 +1292,218 @@ describe('project filtering', () => {
     expect(ctx?.projects.map((p) => p.name).sort()).toEqual(expected)
   })
 })
+
+describe('cli options reach projects', () => {
+  const variants = [
+    { name: 'without projects', projects: undefined },
+    { name: 'with projects', projects: [{ test: { name: 'a' } }] },
+  ]
+
+  it.for(variants)('--maxConcurrency $name', async ({ projects }) => {
+    const { stderr, testTree } = await runInlineTests(
+      {
+        'vitest.config.js': { test: { projects } },
+        'basic.test.js': ts`
+          import { describe, expect, test } from 'vitest'
+
+          let running = 0
+          let peak = 0
+
+          describe.concurrent('concurrent', () => {
+            for (let i = 0; i < 5; i++) {
+              test('test ' + i, async () => {
+                running++
+                peak = Math.max(peak, running)
+                await new Promise((resolve) => setTimeout(resolve, 50))
+                running--
+              })
+            }
+          })
+
+          test('peak', () => {
+            expect(peak).toBe(2)
+          })
+        `,
+      },
+      { $cliOptions: { maxConcurrency: 2 } },
+    )
+    expect(stderr).toBe('')
+    expect(testTree()).toMatchInlineSnapshot(`
+      {
+        "basic.test.js": {
+          "concurrent": {
+            "test 0": "passed",
+            "test 1": "passed",
+            "test 2": "passed",
+            "test 3": "passed",
+            "test 4": "passed",
+          },
+          "peak": "passed",
+        },
+      }
+    `)
+  })
+
+  it.for(variants)('--execArgv $name', async ({ projects }) => {
+    const { stderr, testTree } = await runInlineTests(
+      {
+        'vitest.config.js': { test: { pool: 'forks', projects } },
+        'basic.test.js': ts`
+          import { expect, test } from 'vitest'
+
+          test('execArgv', () => {
+            expect(process.execArgv).toContain('--no-warnings')
+          })
+        `,
+      },
+      { $cliOptions: { execArgv: ['--no-warnings'] } },
+    )
+    expect(stderr).toBe('')
+    expect(testTree()).toMatchInlineSnapshot(`
+      {
+        "basic.test.js": {
+          "execArgv": "passed",
+        },
+      }
+    `)
+  })
+
+  it.for(variants)('--expect.requireAssertions $name', async ({ projects }) => {
+    const { errorTree } = await runInlineTests(
+      {
+        'vitest.config.js': { test: { projects } },
+        'basic.test.js': ts`
+          import { expect, test } from 'vitest'
+
+          test('no assertions', () => {})
+
+          test('has assertion', () => {
+            expect(1).toBe(1)
+          })
+        `,
+      },
+      { $cliOptions: { expect: { requireAssertions: true } } },
+    )
+    expect(errorTree()).toMatchInlineSnapshot(`
+      {
+        "basic.test.js": {
+          "has assertion": "passed",
+          "no assertions": [
+            "expected any number of assertion, but got none",
+          ],
+        },
+      }
+    `)
+  })
+
+  it('--expect.requireAssertions keeps project expect options', async () => {
+    const { stderr, ctx } = await runInlineTests(
+      {
+        'vitest.config.js': {
+          test: {
+            projects: [{ test: { name: 'a', expect: { poll: { timeout: 1234 } } } }],
+          },
+        },
+        'basic.test.js': ts`
+          import { expect, test } from 'vitest'
+
+          test('has assertion', () => {
+            expect(1).toBe(1)
+          })
+        `,
+      },
+      { $cliOptions: { expect: { requireAssertions: true } } },
+    )
+    expect(stderr).toBe('')
+    expect(ctx!.projects.map((project) => project.config.expect)).toMatchInlineSnapshot(`
+      [
+        {
+          "poll": {
+            "timeout": 1234,
+          },
+          "requireAssertions": true,
+        },
+      ]
+    `)
+  })
+
+  it.for(variants)('--diff $name', async ({ projects }) => {
+    const { errorTree } = await runInlineTests(
+      {
+        'vitest.config.js': { test: { projects } },
+        'diff.js': ts`
+          export default {
+            aAnnotation: 'Custom Expected',
+            bAnnotation: 'Custom Received',
+          }
+        `,
+        'basic.test.js': ts`
+          import { expect, test } from 'vitest'
+
+          test('diff', () => {
+            expect({ a: 1 }).toEqual({ a: 2 })
+          })
+        `,
+      },
+      { $cliOptions: { diff: './diff.js' } },
+    )
+    expect(errorTree({ diff: true })).toMatchInlineSnapshot(`
+      {
+        "basic.test.js": {
+          "diff": [
+            "expected { a: 1 } to deeply equal { a: 2 }
+      - Custom Expected
+      + Custom Received
+
+        {
+      -   "a": 2,
+      +   "a": 1,
+        }",
+          ],
+        },
+      }
+    `)
+  })
+
+  it('--diff resolves relative to the cli root in projects with another root', async () => {
+    const { errorTree } = await runInlineTests(
+      {
+        'vitest.config.js': {
+          test: {
+            projects: [{ test: { name: 'sub', root: './sub' } }],
+          },
+        },
+        'diff.js': ts`
+          export default {
+            aAnnotation: 'Custom Expected',
+            bAnnotation: 'Custom Received',
+          }
+        `,
+        'sub/basic.test.js': ts`
+          import { expect, test } from 'vitest'
+
+          test('diff', () => {
+            expect({ a: 1 }).toEqual({ a: 2 })
+          })
+        `,
+      },
+      { $cliOptions: { diff: './diff.js' } },
+    )
+    expect(errorTree({ diff: true })).toMatchInlineSnapshot(`
+      {
+        "basic.test.js": {
+          "diff": [
+            "expected { a: 1 } to deeply equal { a: 2 }
+      - Custom Expected
+      + Custom Received
+
+        {
+      -   "a": 2,
+      +   "a": 1,
+        }",
+          ],
+        },
+      }
+    `)
+  })
+})
