@@ -56,20 +56,40 @@ async function generateContextFile(this: Rollup.PluginContext, globalServer: Par
     })
     .join('\n')
 
-  const userEventNonProviderImport = await getUserEventImport(provider, this.resolve.bind(this))
+  const userEventPath = await getUserEventPath(provider, this.resolve.bind(this))
   const distContextPath = slash(`/@fs/${resolve(__dirname, 'context.js')}`)
 
+  return generateContextModule({
+    distContextPath,
+    userEventPath,
+    providerName,
+    commandsCode,
+  })
+}
+
+interface ContextModuleOptions {
+  distContextPath: string
+  userEventPath: string | undefined
+  providerName: string
+  commandsCode: string
+}
+
+export function generateContextModule(options: ContextModuleOptions): string {
+  const userEventImport = options.userEventPath
+    ? `import { userEvent as _userEventSetup } from ${JSON.stringify(options.userEventPath)}`
+    : 'const _userEventSetup = undefined'
+
   return `
-import { page, createUserEvent, cdp, locators, utils } from '${distContextPath}'
-${userEventNonProviderImport}
+import { page, createUserEvent, cdp, locators, utils } from ${JSON.stringify(options.distContextPath)}
+${userEventImport}
 
 export const server = {
   platform: ${JSON.stringify(process.platform)},
   version: ${JSON.stringify(process.version)},
-  provider: ${JSON.stringify(providerName)},
+  provider: ${JSON.stringify(options.providerName)},
   browser: __vitest_browser_runner__.config.browser.name,
   commands: {
-    ${commandsCode}
+    ${options.commandsCode}
   },
   config: __vitest_browser_runner__.config,
 }
@@ -79,19 +99,17 @@ export { page, cdp, locators, utils }
 `
 }
 
-async function getUserEventImport(
+async function getUserEventPath(
   provider: BrowserProvider | undefined,
   resolve: (id: string, importer: string) => Promise<null | { id: string }>,
 ) {
   if (!provider || provider.name !== 'preview') {
-    return 'const _userEventSetup = undefined'
+    return undefined
   }
   const previewDistRoot = (provider as any).distRoot
   const resolved = await resolve('@testing-library/user-event', previewDistRoot)
   if (!resolved) {
     throw new Error(`Failed to resolve user-event package from ${previewDistRoot}`)
   }
-  return `\
-import { userEvent as _userEventSetup } from '${slash(`/@fs/${resolved.id}`)}'
-`
+  return slash(`/@fs/${resolved.id}`)
 }
