@@ -587,6 +587,7 @@ function isObjectWithKeys(a: any) {
     !isError(a) &&
     !Array.isArray(a) &&
     !(a instanceof Date) &&
+    !(a instanceof RegExp) &&
     !(a instanceof Set) &&
     !(a instanceof Map)
   )
