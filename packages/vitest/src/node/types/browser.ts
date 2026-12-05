@@ -8,7 +8,7 @@ import type {
   ViteDevServer,
   UserConfig as ViteUserConfig,
 } from 'vite'
-import type { BrowserCommands, CDPSession, MarkOptions } from 'vitest/browser'
+import type { BrowserCommands, CDPSession, MarkOptions } from 'vitest/internal/browser'
 import type { BrowserTraceViewMode, BrowserTraceViewRecordingMode } from '../../runtime/config'
 import type { CancelReason } from '../../runtime/runner/types'
 import type { BrowserTesterOptions } from '../../types/browser'

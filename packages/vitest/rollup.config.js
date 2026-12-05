@@ -71,6 +71,7 @@ const external = [
   'vitest/optional-runtime-types.js',
   'vitest/optional-types.js',
   'vitest/browser',
+  'vitest/internal/browser',
   'vite/module-runner',
   /@vitest\/mocker\/\w+/,
 
