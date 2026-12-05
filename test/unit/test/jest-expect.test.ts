@@ -1614,6 +1614,50 @@ it('toMatchObject', () => {
   expect(new Map()).toMatchObject({})
 })
 
+it('toMatchObject compares RegExp by value', () => {
+  expect(() => expect({ m: 'abc' }).toMatchObject({ m: /zzz/ })).toThrowErrorMatchingInlineSnapshot(
+    `[AssertionError: expected { m: 'abc' } to match object { m: /zzz/ }]`,
+  )
+  expect(() => expect({ m: 5 }).toMatchObject({ m: /zzz/ })).toThrowErrorMatchingInlineSnapshot(
+    `[AssertionError: expected { m: 5 } to match object { m: /zzz/ }]`,
+  )
+  expect(() =>
+    expect(new Error('abc')).toMatchObject({ message: /zzz/ }),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `[AssertionError: expected Error: abc to match object { message: /zzz/ }]`,
+  )
+  expect(() => expect({ m: 'zzz' }).toMatchObject({ m: /zzz/ })).toThrowErrorMatchingInlineSnapshot(
+    `[AssertionError: expected { m: 'zzz' } to match object { m: /zzz/ }]`,
+  )
+  expect(() =>
+    expect({ m: /zzz/g }).toMatchObject({ m: /zzz/ }),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `[AssertionError: expected { m: /zzz/g } to match object { m: /zzz/ }]`,
+  )
+  expect(() => expect({ m: /abc/ }).toMatchObject({ m: /zzz/ })).toThrowErrorMatchingInlineSnapshot(
+    `[AssertionError: expected { m: /abc/ } to match object { m: /zzz/ }]`,
+  )
+  expect(() =>
+    expect([{ m: 'abc' }]).toMatchObject([{ m: /zzz/ }]),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `[AssertionError: expected [ { m: 'abc' } ] to match object [ { m: /zzz/ } ]]`,
+  )
+  expect(() =>
+    expect({ a: { m: 'abc' } }).toMatchObject({ a: { m: /zzz/ } }),
+  ).toThrowErrorMatchingInlineSnapshot(
+    `[AssertionError: expected { a: { m: 'abc' } } to match object { a: { m: /zzz/ } }]`,
+  )
+  expect(() => expect({}).toMatchObject(/zzz/)).toThrowErrorMatchingInlineSnapshot(
+    `[AssertionError: expected {} to match object /zzz/]`,
+  )
+
+  expect({ m: /zzz/ }).toMatchObject({ m: /zzz/ })
+  expect({ m: /zzz/gi, other: 1 }).toMatchObject({ m: /zzz/gi })
+  expect({ m: 'abc' }).not.toMatchObject({ m: /zzz/ })
+  expect({ m: 'abc' }).toMatchObject({ m: expect.stringMatching(/a/) })
+  expect(/zzz/).toMatchObject(/zzz/)
+})
+
 it('proxy equality', () => {
   // { intercepted: 'original', passthrough: 'original' } => { intercepted: 'proxied', passthrough: 'original' }
   const proxyActual = new Proxy(
