@@ -198,10 +198,13 @@ test.skipIf(process.platform === 'win32')(
       'math.test.js': /* js */ `
         import { test } from 'vitest'
 
-        test('adds numbers', async () => {
-          // as Ctrl+C in the terminal
+        test('adds numbers', () => {
+          // as Ctrl+C pressed twice in the terminal, the blocked test keeps the run going
           process.kill(process.pid, 'SIGINT')
-          await new Promise(() => {})
+          const start = Date.now()
+          while (Date.now() - start < 500) {}
+          process.kill(process.pid, 'SIGINT')
+          while (true) {}
         })
       `,
       'vitest.config.js': { test: { pool: 'threads' } },

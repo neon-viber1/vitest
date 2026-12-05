@@ -89,6 +89,7 @@ export function registerConsoleShortcuts(
 
         // Unregister raw mode so that second CTRL+c is handled by Node.js as SIGINT
         off()
+        ctx.logger._exitOnNextSignal = true
 
         await ctx.cancelCurrentRun('keyboard-input')
       }
