@@ -566,7 +566,7 @@ function createSuiteCollector(
     }
 
     suite.tasks = allChildren
-    suite.containsOnly = containsOnly
+    suite.containsOnly = containsOnly && suite.mode !== 'skip' && suite.mode !== 'todo'
     suite.containsTest = containsTest
 
     return suite

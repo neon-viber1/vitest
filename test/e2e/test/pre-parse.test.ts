@@ -378,6 +378,70 @@ test('handles describe.only across files', async () => {
   `)
 })
 
+test('ignores .only inside describe.skip across files', async () => {
+  const { buildTree, stderr, exitCode } = await runInlineTests(
+    {
+      'a.test.js': `
+      import { describe, expect, test } from 'vitest'
+      describe.skip('temporarily disabled', () => {
+        test.only('focused while debugging', () => {})
+      })
+      test('real test that should run (and fails)', () => {
+        expect(1).toBe(2)
+      })
+    `,
+      'b.test.js': `
+      import { test } from 'vitest'
+      test('b runs', () => {})
+    `,
+    },
+    {
+      experimental: { preParse: true },
+      allowOnly: false,
+    },
+  )
+
+  expect(stderr).toMatchInlineSnapshot(`
+    "
+    ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+     FAIL  a.test.js > real test that should run (and fails)
+    AssertionError: expected 1 to be 2 // Object.is equality
+
+    - Expected
+    + Received
+
+    - 2
+    + 1
+
+     ❯ a.test.js:7:19
+          5|       })
+          6|       test('real test that should run (and fails)', () => {
+          7|         expect(1).toBe(2)
+           |                   ^
+          8|       })
+          9|
+
+    ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+    "
+  `)
+  expect(exitCode).toBe(1)
+  expect(buildTree((t: TestCase) => t.result().state)).toMatchInlineSnapshot(`
+    {
+      "a.test.js": {
+        "real test that should run (and fails)": "failed",
+        "temporarily disabled": {
+          "focused while debugging": "skipped",
+        },
+      },
+      "b.test.js": {
+        "b runs": "passed",
+      },
+    }
+  `)
+})
+
 test('keeps one test module per file', async () => {
   const { results, stderr } = await runInlineTests(
     {

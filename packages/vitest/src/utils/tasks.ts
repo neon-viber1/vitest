@@ -385,7 +385,7 @@ export function interpretTaskModes(
 
 function skipAllTasks(suite: Suite) {
   suite.tasks.forEach((t) => {
-    if (t.mode === 'run' || t.mode === 'queued') {
+    if (t.mode === 'run' || t.mode === 'queued' || t.mode === 'only') {
       t.mode = 'skip'
       if (t.type === 'suite') {
         skipAllTasks(t)
@@ -395,7 +395,7 @@ function skipAllTasks(suite: Suite) {
 }
 function todoAllTasks(suite: Suite) {
   suite.tasks.forEach((t) => {
-    if (t.mode === 'run' || t.mode === 'queued') {
+    if (t.mode === 'run' || t.mode === 'queued' || t.mode === 'only') {
       t.mode = 'todo'
       if (t.type === 'suite') {
         todoAllTasks(t)

@@ -343,8 +343,8 @@ export interface Suite extends TaskBase {
    */
   tasks: Task[]
   /**
-   * Whether this suite's subtree contains a task in `only` mode. Computed during
-   * collection and consumed when resolving test modes (`interpretTaskModes`).
+   * Whether this suite's subtree contains a task in `only` mode. Always `false` for
+   * skipped and todo suites. Computed during collection and consumed when resolving test modes (`interpretTaskModes`).
    * @internal
    */
   containsOnly?: boolean

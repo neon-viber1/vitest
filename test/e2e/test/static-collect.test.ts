@@ -723,6 +723,60 @@ test('collects tests in skipped suites', async () => {
   `)
 })
 
+test('ignores only modifiers inside skipped and todo suites', async () => {
+  const testModule = await collectTests(`
+    import { describe, test } from 'vitest'
+
+    describe.skip('skipped suite', () => {
+      describe('inner suite', () => {
+        test.only('focused in skipped suite', () => {})
+      })
+    })
+    describe.todo('todo suite', () => {
+      describe.only('focused suite in todo suite', () => {
+        test('test in todo suite', () => {})
+      })
+    })
+    test('runs', () => {})
+`)
+  expect(testModule).toMatchInlineSnapshot(`
+    {
+      "runs": {
+        "errors": [],
+        "fullName": "runs",
+        "id": "1709388417_2",
+        "location": "14:5",
+        "mode": "run",
+        "state": "pending",
+      },
+      "skipped suite": {
+        "inner suite": {
+          "focused in skipped suite": {
+            "errors": [],
+            "fullName": "skipped suite > inner suite > focused in skipped suite",
+            "id": "1709388417_0_0_0",
+            "location": "6:9",
+            "mode": "skip",
+            "state": "skipped",
+          },
+        },
+      },
+      "todo suite": {
+        "focused suite in todo suite": {
+          "test in todo suite": {
+            "errors": [],
+            "fullName": "todo suite > focused suite in todo suite > test in todo suite",
+            "id": "1709388417_1_0_0",
+            "location": "11:9",
+            "mode": "todo",
+            "state": "skipped",
+          },
+        },
+      },
+    }
+  `)
+})
+
 test('collects tests in only suites', async () => {
   const testModule = await collectTests(`
     import { test, testFoo, barTest } from 'vitest'
