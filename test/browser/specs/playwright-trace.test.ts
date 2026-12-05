@@ -6,6 +6,12 @@ import { provider, runBrowserTests } from './utils'
 const tracesFolder = resolve(import.meta.dirname, '../fixtures/trace-view/__traces__')
 const basicTestTracesFolder = resolve(tracesFolder, 'basic.test.ts')
 
+function normalizeTraceNames(files: string[]) {
+  return files
+    .map((file) => file.replace(/-(-?\d+(?:-\d+)*?)-(\d+-\d+\.trace\.zip)$/, '-<id>-$2'))
+    .sort()
+}
+
 describe.runIf(provider.name === 'playwright')('playwright tracing', () => {
   afterEach(() => {
     rmSync(tracesFolder, { recursive: true, force: true })
@@ -22,47 +28,47 @@ describe.runIf(provider.name === 'playwright')('playwright tracing', () => {
 
     expect(stderr).toBe('')
     expect(readdirSync(tracesFolder)).toEqual(['basic.test.ts'])
-    expect(readdirSync(basicTestTracesFolder).sort()).toMatchInlineSnapshot(`
+    expect(normalizeTraceNames(readdirSync(basicTestTracesFolder))).toMatchInlineSnapshot(`
     [
-      "chromium-a-single-test-0-0.trace.zip",
-      "chromium-nested-suite-suite-test-0-0.trace.zip",
-      "chromium-repeated-retried-tests-0-0.trace.zip",
-      "chromium-repeated-retried-tests-0-1.trace.zip",
-      "chromium-repeated-retried-tests-0-2.trace.zip",
-      "chromium-repeated-retried-tests-1-0.trace.zip",
-      "chromium-repeated-retried-tests-2-0.trace.zip",
-      "chromium-repeated-test-0-0.trace.zip",
-      "chromium-repeated-test-1-0.trace.zip",
-      "chromium-repeated-test-2-0.trace.zip",
-      "chromium-retried-test-0-0.trace.zip",
-      "chromium-retried-test-0-1.trace.zip",
-      "chromium-retried-test-0-2.trace.zip",
-      "firefox-a-single-test-0-0.trace.zip",
-      "firefox-nested-suite-suite-test-0-0.trace.zip",
-      "firefox-repeated-retried-tests-0-0.trace.zip",
-      "firefox-repeated-retried-tests-0-1.trace.zip",
-      "firefox-repeated-retried-tests-0-2.trace.zip",
-      "firefox-repeated-retried-tests-1-0.trace.zip",
-      "firefox-repeated-retried-tests-2-0.trace.zip",
-      "firefox-repeated-test-0-0.trace.zip",
-      "firefox-repeated-test-1-0.trace.zip",
-      "firefox-repeated-test-2-0.trace.zip",
-      "firefox-retried-test-0-0.trace.zip",
-      "firefox-retried-test-0-1.trace.zip",
-      "firefox-retried-test-0-2.trace.zip",
-      "webkit-a-single-test-0-0.trace.zip",
-      "webkit-nested-suite-suite-test-0-0.trace.zip",
-      "webkit-repeated-retried-tests-0-0.trace.zip",
-      "webkit-repeated-retried-tests-0-1.trace.zip",
-      "webkit-repeated-retried-tests-0-2.trace.zip",
-      "webkit-repeated-retried-tests-1-0.trace.zip",
-      "webkit-repeated-retried-tests-2-0.trace.zip",
-      "webkit-repeated-test-0-0.trace.zip",
-      "webkit-repeated-test-1-0.trace.zip",
-      "webkit-repeated-test-2-0.trace.zip",
-      "webkit-retried-test-0-0.trace.zip",
-      "webkit-retried-test-0-1.trace.zip",
-      "webkit-retried-test-0-2.trace.zip",
+      "chromium-a-single-test-<id>-0-0.trace.zip",
+      "chromium-nested-suite-suite-test-<id>-0-0.trace.zip",
+      "chromium-repeated-retried-tests-<id>-0-0.trace.zip",
+      "chromium-repeated-retried-tests-<id>-0-1.trace.zip",
+      "chromium-repeated-retried-tests-<id>-0-2.trace.zip",
+      "chromium-repeated-retried-tests-<id>-1-0.trace.zip",
+      "chromium-repeated-retried-tests-<id>-2-0.trace.zip",
+      "chromium-repeated-test-<id>-0-0.trace.zip",
+      "chromium-repeated-test-<id>-1-0.trace.zip",
+      "chromium-repeated-test-<id>-2-0.trace.zip",
+      "chromium-retried-test-<id>-0-0.trace.zip",
+      "chromium-retried-test-<id>-0-1.trace.zip",
+      "chromium-retried-test-<id>-0-2.trace.zip",
+      "firefox-a-single-test-<id>-0-0.trace.zip",
+      "firefox-nested-suite-suite-test-<id>-0-0.trace.zip",
+      "firefox-repeated-retried-tests-<id>-0-0.trace.zip",
+      "firefox-repeated-retried-tests-<id>-0-1.trace.zip",
+      "firefox-repeated-retried-tests-<id>-0-2.trace.zip",
+      "firefox-repeated-retried-tests-<id>-1-0.trace.zip",
+      "firefox-repeated-retried-tests-<id>-2-0.trace.zip",
+      "firefox-repeated-test-<id>-0-0.trace.zip",
+      "firefox-repeated-test-<id>-1-0.trace.zip",
+      "firefox-repeated-test-<id>-2-0.trace.zip",
+      "firefox-retried-test-<id>-0-0.trace.zip",
+      "firefox-retried-test-<id>-0-1.trace.zip",
+      "firefox-retried-test-<id>-0-2.trace.zip",
+      "webkit-a-single-test-<id>-0-0.trace.zip",
+      "webkit-nested-suite-suite-test-<id>-0-0.trace.zip",
+      "webkit-repeated-retried-tests-<id>-0-0.trace.zip",
+      "webkit-repeated-retried-tests-<id>-0-1.trace.zip",
+      "webkit-repeated-retried-tests-<id>-0-2.trace.zip",
+      "webkit-repeated-retried-tests-<id>-1-0.trace.zip",
+      "webkit-repeated-retried-tests-<id>-2-0.trace.zip",
+      "webkit-repeated-test-<id>-0-0.trace.zip",
+      "webkit-repeated-test-<id>-1-0.trace.zip",
+      "webkit-repeated-test-<id>-2-0.trace.zip",
+      "webkit-retried-test-<id>-0-0.trace.zip",
+      "webkit-retried-test-<id>-0-1.trace.zip",
+      "webkit-retried-test-<id>-0-2.trace.zip",
     ]
   `)
 
@@ -102,20 +108,20 @@ describe.runIf(provider.name === 'playwright')('playwright tracing', () => {
 
     expect(stderr).toBe('')
     expect(readdirSync(tracesFolder)).toEqual(['basic.test.ts'])
-    expect(readdirSync(basicTestTracesFolder).sort()).toMatchInlineSnapshot(`
+    expect(normalizeTraceNames(readdirSync(basicTestTracesFolder))).toMatchInlineSnapshot(`
     [
-      "chromium-repeated-retried-tests-0-1.trace.zip",
-      "chromium-repeated-retried-tests-0-2.trace.zip",
-      "chromium-retried-test-0-1.trace.zip",
-      "chromium-retried-test-0-2.trace.zip",
-      "firefox-repeated-retried-tests-0-1.trace.zip",
-      "firefox-repeated-retried-tests-0-2.trace.zip",
-      "firefox-retried-test-0-1.trace.zip",
-      "firefox-retried-test-0-2.trace.zip",
-      "webkit-repeated-retried-tests-0-1.trace.zip",
-      "webkit-repeated-retried-tests-0-2.trace.zip",
-      "webkit-retried-test-0-1.trace.zip",
-      "webkit-retried-test-0-2.trace.zip",
+      "chromium-repeated-retried-tests-<id>-0-1.trace.zip",
+      "chromium-repeated-retried-tests-<id>-0-2.trace.zip",
+      "chromium-retried-test-<id>-0-1.trace.zip",
+      "chromium-retried-test-<id>-0-2.trace.zip",
+      "firefox-repeated-retried-tests-<id>-0-1.trace.zip",
+      "firefox-repeated-retried-tests-<id>-0-2.trace.zip",
+      "firefox-retried-test-<id>-0-1.trace.zip",
+      "firefox-retried-test-<id>-0-2.trace.zip",
+      "webkit-repeated-retried-tests-<id>-0-1.trace.zip",
+      "webkit-repeated-retried-tests-<id>-0-2.trace.zip",
+      "webkit-retried-test-<id>-0-1.trace.zip",
+      "webkit-retried-test-<id>-0-2.trace.zip",
     ]
   `)
   })
@@ -130,14 +136,14 @@ describe.runIf(provider.name === 'playwright')('playwright tracing', () => {
 
     expect(stderr).toBe('')
     expect(readdirSync(tracesFolder)).toEqual(['basic.test.ts'])
-    expect(readdirSync(basicTestTracesFolder).sort()).toMatchInlineSnapshot(`
+    expect(normalizeTraceNames(readdirSync(basicTestTracesFolder))).toMatchInlineSnapshot(`
     [
-      "chromium-repeated-retried-tests-0-1.trace.zip",
-      "chromium-retried-test-0-1.trace.zip",
-      "firefox-repeated-retried-tests-0-1.trace.zip",
-      "firefox-retried-test-0-1.trace.zip",
-      "webkit-repeated-retried-tests-0-1.trace.zip",
-      "webkit-retried-test-0-1.trace.zip",
+      "chromium-repeated-retried-tests-<id>-0-1.trace.zip",
+      "chromium-retried-test-<id>-0-1.trace.zip",
+      "firefox-repeated-retried-tests-<id>-0-1.trace.zip",
+      "firefox-retried-test-<id>-0-1.trace.zip",
+      "webkit-repeated-retried-tests-<id>-0-1.trace.zip",
+      "webkit-retried-test-<id>-0-1.trace.zip",
     ]
   `)
   })
@@ -154,30 +160,30 @@ describe.runIf(provider.name === 'playwright')('playwright tracing', () => {
     const failingTestTracesFolder = resolve(tracesFolder, 'failing.special.ts')
 
     expect(readdirSync(tracesFolder)).toEqual(['basic.test.ts', 'failing.special.ts'])
-    expect(readdirSync(basicTestTracesFolder).sort()).toMatchInlineSnapshot(`[]`)
-    expect(readdirSync(failingTestTracesFolder).sort()).toMatchInlineSnapshot(`
+    expect(normalizeTraceNames(readdirSync(basicTestTracesFolder))).toMatchInlineSnapshot(`[]`)
+    expect(normalizeTraceNames(readdirSync(failingTestTracesFolder))).toMatchInlineSnapshot(`
     [
-      "chromium-fail-0-0.trace.zip",
-      "chromium-repeated-fail-0-0.trace.zip",
-      "chromium-repeated-fail-1-0.trace.zip",
-      "chromium-repeated-fail-2-0.trace.zip",
-      "chromium-retried-fail-0-0.trace.zip",
-      "chromium-retried-fail-0-1.trace.zip",
-      "chromium-retried-fail-0-2.trace.zip",
-      "firefox-fail-0-0.trace.zip",
-      "firefox-repeated-fail-0-0.trace.zip",
-      "firefox-repeated-fail-1-0.trace.zip",
-      "firefox-repeated-fail-2-0.trace.zip",
-      "firefox-retried-fail-0-0.trace.zip",
-      "firefox-retried-fail-0-1.trace.zip",
-      "firefox-retried-fail-0-2.trace.zip",
-      "webkit-fail-0-0.trace.zip",
-      "webkit-repeated-fail-0-0.trace.zip",
-      "webkit-repeated-fail-1-0.trace.zip",
-      "webkit-repeated-fail-2-0.trace.zip",
-      "webkit-retried-fail-0-0.trace.zip",
-      "webkit-retried-fail-0-1.trace.zip",
-      "webkit-retried-fail-0-2.trace.zip",
+      "chromium-fail-<id>-0-0.trace.zip",
+      "chromium-repeated-fail-<id>-0-0.trace.zip",
+      "chromium-repeated-fail-<id>-1-0.trace.zip",
+      "chromium-repeated-fail-<id>-2-0.trace.zip",
+      "chromium-retried-fail-<id>-0-0.trace.zip",
+      "chromium-retried-fail-<id>-0-1.trace.zip",
+      "chromium-retried-fail-<id>-0-2.trace.zip",
+      "firefox-fail-<id>-0-0.trace.zip",
+      "firefox-repeated-fail-<id>-0-0.trace.zip",
+      "firefox-repeated-fail-<id>-1-0.trace.zip",
+      "firefox-repeated-fail-<id>-2-0.trace.zip",
+      "firefox-retried-fail-<id>-0-0.trace.zip",
+      "firefox-retried-fail-<id>-0-1.trace.zip",
+      "firefox-retried-fail-<id>-0-2.trace.zip",
+      "webkit-fail-<id>-0-0.trace.zip",
+      "webkit-repeated-fail-<id>-0-0.trace.zip",
+      "webkit-repeated-fail-<id>-1-0.trace.zip",
+      "webkit-repeated-fail-<id>-2-0.trace.zip",
+      "webkit-retried-fail-<id>-0-0.trace.zip",
+      "webkit-retried-fail-<id>-0-1.trace.zip",
+      "webkit-retried-fail-<id>-0-2.trace.zip",
     ]
   `)
 
