@@ -423,7 +423,10 @@ export class Vitest {
             vitest: this,
             injectTestProjects: this.injectTestProject,
             defineCacheKeyGenerator: (callback) =>
-              this.cache._modules.defineCacheKeyGenerator(project.config, callback),
+              this.cache._modules.defineCacheKeyGenerator(
+                project._transformService.config,
+                callback,
+              ),
             /**
              * @deprecated Use `defineCacheKeyGenerator` instead.
              */
@@ -434,7 +437,10 @@ export class Vitest {
                   '`experimental_defineCacheKeyGenerator` is deprecated. Use `defineCacheKeyGenerator` instead.',
                 )
               }
-              this.cache._modules.defineCacheKeyGenerator(project.config, callback)
+              this.cache._modules.defineCacheKeyGenerator(
+                project._transformService.config,
+                callback,
+              )
             },
           }),
         )

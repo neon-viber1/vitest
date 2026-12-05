@@ -53,7 +53,7 @@ export class ModuleTransformService {
 
   constructor(
     private resolver: VitestResolver,
-    private config: ResolvedConfig,
+    readonly config: ResolvedConfig,
     private fsCache: FileSystemModuleCache,
     private traces: Traces,
     private tmpProjectDir: string,
