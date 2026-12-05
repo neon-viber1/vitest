@@ -1,0 +1,13 @@
+{
+  "name": "@vitest/test-integration-dts-browser-matchers",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "tsc -b --force tsconfig.json tsconfig.commands.json tsconfig.jest-dom.json"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^7.0.1",
+    "@vitest/browser-playwright": "workspace:*",
+    "vitest": "workspace:*"
+  }
+}
