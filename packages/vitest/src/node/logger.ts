@@ -7,6 +7,7 @@ import { Console } from 'node:console'
 import { toArray } from '@vitest/utils/helpers'
 import c from 'tinyrainbow'
 import { highlightCode } from '../utils/colors'
+import { hasFailed } from '../utils/tasks'
 import { capturePrintError, printError } from './printError'
 import { divider, errorBanner, formatProjectName, withLabel } from './reporters/renderers/utils'
 
@@ -35,6 +36,8 @@ export class Logger {
   private _clearScreenPending: string | undefined
   private _highlights = new Map<string, string>()
   private cleanupListeners: Listener[] = []
+  /** @internal */
+  _exitOnNextSignal = false
   public console: Console
   private ctx!: Vitest
 
@@ -314,26 +317,52 @@ export class Logger {
       }
     }
 
-    const onExit = (signal?: string | number, exitCode?: number) => {
+    const onExit = (code: number) => {
       cleanup()
 
-      // Interrupted signals don't set exit code automatically.
-      // Use same exit code as node: https://nodejs.org/api/process.html#signal-events
       if (process.exitCode === undefined) {
-        process.exitCode = exitCode !== undefined ? 128 + exitCode : Number(signal)
+        process.exitCode = code
       }
-
-      // Timeout to flush stderr
-      setTimeout(() => process.exit(), 1)
     }
 
-    process.once('SIGINT', onExit)
-    process.once('SIGTERM', onExit)
+    // The first signal cancels the run and closes Vitest, so global teardown can run.
+    // The second signal exits immediately.
+    const onSignal = (signal: NodeJS.Signals, signalNumber: number) => {
+      // Interrupted signals don't set exit code automatically.
+      // Use same exit code as node: https://nodejs.org/api/process.html#signal-events
+      const signalExitCode = 128 + signalNumber
+
+      if (this._exitOnNextSignal) {
+        process.exitCode ||= signalExitCode
+        cleanup()
+        // Timeout to flush stderr
+        setTimeout(() => process.exit(), 1)
+        return
+      }
+
+      this._exitOnNextSignal = true
+      const exitCode = process.exitCode
+      // the cancelled run sets the exit code to 1, so it is decided again on exit
+      process.once('exit', () => {
+        process.exitCode = exitCode || (hasFailed(this.ctx.state.getFiles()) ? 1 : signalExitCode)
+      })
+
+      this.error(
+        c.red(`\n${signal} received. Closing Vitest, send ${signal} again to exit forcefully.\n`),
+      )
+      void this.ctx.cancelCurrentRun('keyboard-input')
+      void this.ctx.exit(true)
+    }
+
+    process.on('SIGINT', onSignal)
+    process.on('SIGTERM', onSignal)
     process.once('exit', onExit)
 
     this.ctx.onClose(() => {
-      process.off('SIGINT', onExit)
-      process.off('SIGTERM', onExit)
+      if (!this._exitOnNextSignal) {
+        process.off('SIGINT', onSignal)
+        process.off('SIGTERM', onSignal)
+      }
       process.off('exit', onExit)
       cleanup()
     })
