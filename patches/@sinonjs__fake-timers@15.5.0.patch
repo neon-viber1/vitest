@@ -1,12 +1,12 @@
 diff --git a/src/fake-timers-src.js b/src/fake-timers-src.js
-index 241a7ad3eeb8b5eb691439fab31a87ef13c76345..23ef7b1ee2435aa4660b15a08fdbb915d53c0eb8 100644
+index e3871f1..ce0657c 100644
 --- a/src/fake-timers-src.js
 +++ b/src/fake-timers-src.js
-@@ -1,19 +1,6 @@
+@@ -1,24 +1,7 @@
  "use strict";
  
  const globalObject = require("@sinonjs/commons").global;
--let timersModule, timersPromisesModule;
+-let timersModule, timersPromisesModule, perfHooksModule;
 -if (typeof require === "function" && typeof module === "object") {
 -    try {
 -        timersModule = require("timers");
@@ -18,11 +18,17 @@ index 241a7ad3eeb8b5eb691439fab31a87ef13c76345..23ef7b1ee2435aa4660b15a08fdbb915
 -    } catch {
 -        // ignored
 -    }
+-    try {
+-        perfHooksModule = require("perf_hooks");
+-    } catch {
+-        // ignored
+-    }
 -}
++let perfHooksModule;
  
  /**
   * @typedef {"nextAsync" | "manual" | "interval"} TickMode
-@@ -537,7 +524,8 @@ function withGlobal(_global) {
+@@ -580,7 +563,8 @@ function withGlobal(globalNamespace) {
          isPresent.hrtime && typeof _global.process.hrtime.bigint === "function";
      isPresent.nextTick =
          _global.process && typeof _global.process.nextTick === "function";
@@ -32,7 +38,7 @@ index 241a7ad3eeb8b5eb691439fab31a87ef13c76345..23ef7b1ee2435aa4660b15a08fdbb915
      isPresent.performance =
          _global.performance && typeof _global.performance.now === "function";
      const hasPerformancePrototype =
-@@ -2577,6 +2565,7 @@ function withGlobal(_global) {
+@@ -2730,6 +2714,7 @@ function withGlobal(globalNamespace) {
          clock.uninstall = function () {
              uninstalled = true;
              clock.setTickMode({ mode: "manual" });
@@ -40,7 +46,7 @@ index 241a7ad3eeb8b5eb691439fab31a87ef13c76345..23ef7b1ee2435aa4660b15a08fdbb915
  
              if (clock.methods) {
                  const installedHrTime = "_hrtime";
-@@ -2750,6 +2739,16 @@ function withGlobal(_global) {
+@@ -2938,6 +2923,16 @@ function withGlobal(globalNamespace) {
          const clock = createClock(config.now, config.loopLimit);
          clock.shouldClearNativeTimers = config.shouldClearNativeTimers;
  
@@ -57,7 +63,7 @@ index 241a7ad3eeb8b5eb691439fab31a87ef13c76345..23ef7b1ee2435aa4660b15a08fdbb915
          clock.abortListenerMap = new Map();
  
          if (hasToFake) {
-@@ -3091,6 +3090,21 @@ function withGlobal(_global) {
+@@ -3299,6 +3294,21 @@ function withGlobal(globalNamespace) {
              }
          }
  

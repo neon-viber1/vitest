@@ -194,7 +194,7 @@ overrides:
   vitest: workspace:*
 
 patchedDependencies:
-  '@sinonjs/fake-timers@15.4.0': 5945e0a65ab7feea06ac881593dfdec757a3897ab7b7445f52a45eb6b0d79ab6
+  '@sinonjs/fake-timers@15.5.0': e19513baa345f995d0025b77d1ee1c40f9bd841a25f4baa844a06084b7fdfd2e
   acorn@8.11.3: 62f89b815dbd769c8a4d5b19b1f6852f28922ecb581d876c8a8377d05c2483c4
   cac@6.7.14: b7b8e200ef45329524610394d295f90ff31a3cc1ef49af8e40f176b137c28199
   rrweb-snapshot@2.1.1: b66b30796877352a5f887f3f4115c4e7265ddc11772af2223da4bd92293716f6
@@ -1026,8 +1026,8 @@ importers:
         specifier: ^1.10.0
         version: 1.10.0
       '@sinonjs/fake-timers':
-        specifier: 15.4.0
-        version: 15.4.0(patch_hash=5945e0a65ab7feea06ac881593dfdec757a3897ab7b7445f52a45eb6b0d79ab6)
+        specifier: 15.5.0
+        version: 15.5.0(patch_hash=e19513baa345f995d0025b77d1ee1c40f9bd841a25f4baa844a06084b7fdfd2e)
       '@types/jsdom':
         specifier: ^30.0.0
         version: 30.0.0
@@ -4716,8 +4716,8 @@ packages:
   '@sinonjs/commons@3.0.1':
     resolution: {integrity: sha512-K3mCHKQ9sVh8o1C9cxkwxaOmXoAMlDxC1mYyHrjqOWEcBjYr76t96zL2zlj5dUGZ3HSw240X1qgH3Mjf1yJWpQ==}
 
-  '@sinonjs/fake-timers@15.4.0':
-    resolution: {integrity: sha512-DsG+8/LscQIQg68J6Ef3dv10u6nVyetYn923s3/sus5eaGfTo1of5WMZSLf0UJc9KDuKPilPH0UDJCjvNbDNCA==}
+  '@sinonjs/fake-timers@15.5.0':
+    resolution: {integrity: sha512-i7HpIYIsUmdSTQbtBjs2b3VqMgDsVDWfzVPV3MuUrXVqJNZmzFB8YJeM9SPms2bGg5zg7HvKH31sPS1WoLLRFg==}
 
   '@sinonjs/samsam@10.0.2':
     resolution: {integrity: sha512-8lVwD1Df1BmzoaOLhMcGGcz/Jyr5QY2KSB75/YK1QgKzoabTeLdIVyhXNZK9ojfSKSdirbXqdbsXXqP9/Ve8+A==}
@@ -12696,7 +12696,7 @@ snapshots:
     dependencies:
       type-detect: 4.0.8
 
-  '@sinonjs/fake-timers@15.4.0(patch_hash=5945e0a65ab7feea06ac881593dfdec757a3897ab7b7445f52a45eb6b0d79ab6)':
+  '@sinonjs/fake-timers@15.5.0(patch_hash=e19513baa345f995d0025b77d1ee1c40f9bd841a25f4baa844a06084b7fdfd2e)':
     dependencies:
       '@sinonjs/commons': 3.0.1
 
@@ -17509,7 +17509,7 @@ snapshots:
   sinon@22.1.0:
     dependencies:
       '@sinonjs/commons': 3.0.1
-      '@sinonjs/fake-timers': 15.4.0(patch_hash=5945e0a65ab7feea06ac881593dfdec757a3897ab7b7445f52a45eb6b0d79ab6)
+      '@sinonjs/fake-timers': 15.5.0(patch_hash=e19513baa345f995d0025b77d1ee1c40f9bd841a25f4baa844a06084b7fdfd2e)
       '@sinonjs/samsam': 10.0.2
       diff: 9.0.0
 

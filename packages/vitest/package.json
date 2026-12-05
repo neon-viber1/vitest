@@ -191,7 +191,7 @@
     "@edge-runtime/vm": "^5.0.0",
     "@jridgewell/trace-mapping": "catalog:",
     "@opentelemetry/api": "^1.10.0",
-    "@sinonjs/fake-timers": "15.4.0",
+    "@sinonjs/fake-timers": "15.5.0",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^26.6.6",
     "@types/picomatch": "^4.0.3",
