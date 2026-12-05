@@ -28,17 +28,18 @@ vitest --browser.trace=on
 
 :::
 
-By default, Vitest will generate a trace file for each test. You can also configure it to only generate traces on test failures by setting `trace` to `'on-first-retry'`, `'on-all-retries'` or `'retain-on-failure'`. The files will be saved in `__traces__` folder next to your test files. The name of the trace includes the project name, the test name, the [`repeats`](/api/test#repeats) count and [`retry`](/api/test#retry) count:
+By default, Vitest will generate a trace file for each test. You can also configure it to only generate traces on test failures by setting `trace` to `'on-first-retry'`, `'on-all-retries'` or `'retain-on-failure'`. The files will be saved in `__traces__` folder next to your test files. The name of the trace includes the project name, the test name, the test ID, the [`repeats`](/api/test#repeats) count and [`retry`](/api/test#retry) count. Special characters in the test name are replaced with `-`, and the name is cut to 100 characters. The test ID is stable between runs and keeps traces of tests with the same name in different files apart:
 
 ```
-chromium-my-test-0-0.trace.zip
+chromium-my-test-<id>-0-0.trace.zip
 ^^^^^^^^ project name
-         ^^^^^^ test name
-                ^ repeat count
-                  ^ retry count
+         ^^^^^^^ test name
+                  ^^^^ test ID
+                       ^ repeat count
+                         ^ retry count
 ```
 
-To change the output directory, you can set the `tracesDir` option in the `test.browser.trace` configuration. This way all traces will be stored in the same directory, grouped by the test file.
+To change the output directory, you can set the `tracesDir` option in the `test.browser.trace` configuration. This way all traces will be stored directly in that directory instead of the `__traces__` folder next to each test file.
 
 ```ts [vitest.config.js]
 import { defineConfig } from 'vitest/config'

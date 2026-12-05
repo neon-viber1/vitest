@@ -481,6 +481,8 @@ function getFailureScreenshotName(
 }
 
 function getTraceName(task: Task, retryCount: number, repeatsCount: number) {
-  const name = getTestName(task, '-').replace(/[^a-z0-9]/gi, '-')
-  return `${name}-${repeatsCount}-${retryCount}`
+  const title = getTestName(task, '-')
+    .replace(/[^a-z0-9]/gi, '-')
+    .slice(0, 100)
+  return `${title}-${task.id.replace(/[^a-z0-9]/gi, '-')}-${repeatsCount}-${retryCount}`
 }
