@@ -1,4 +1,4 @@
-import type { Mock, MockResult, MockSettledResult } from 'vitest'
+import type { Mock, MockContext, MockResult, MockSettledResult } from 'vitest'
 import { expectTypeOf, test, vi } from 'vitest'
 
 type Procedure = (...args: any[]) => any
@@ -253,6 +253,18 @@ test('mock without a type argument accepts any arguments', () => {
   expectTypeOf(Mock(1, 'a', {})).toEqualTypeOf<any>()
   expectTypeOf(new Mock(1, 'a', {})).toEqualTypeOf<any>()
   expectTypeOf(Mock).toEqualTypeOf<Mock<Procedure>>()
+})
+
+test('mock of any is not any', () => {
+  const Mock = vi.fn<any>()
+
+  expectTypeOf(Mock).not.toBeAny()
+  expectTypeOf(Mock.mock).toEqualTypeOf<MockContext<any>>()
+  // @ts-expect-error unknown mock state property
+  const _typo = Mock.mock.calsl
+  expectTypeOf(Mock(1, 'a')).toBeAny()
+  expectTypeOf(new Mock(1, 'a')).toBeAny()
+  const _fn: (x: number) => string = Mock
 })
 
 test('mock state of a generic function uses concrete types', () => {
