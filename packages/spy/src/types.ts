@@ -387,21 +387,11 @@ export interface MockInstance<T extends Procedure | Constructable = Procedure> e
 
 export type Mock<T extends Procedure | Constructable = Procedure> = MockInstance<T> &
   (T extends Constructable
-    ? T extends Procedure
-      ? // supports both `new Class()` and `Class()`
-        {
-          new (...args: ConstructorParameters<T>): InstanceType<T>
-          (...args: Parameters<T>): ReturnType<T>
-        }
-      : // supports only `new Class()`
-        {
-          new (...args: ConstructorParameters<T>): InstanceType<T>
-        }
-    : // any function can be called with the new keyword
-      {
+    ? NoInfer<T>
+    : // any function can be called with the new keyword or without its `this` context
+      NoInfer<OmitThisParameter<T> & T> & {
         new (...args: MockParameters<T>): MockReturnType<T>
-        (...args: MockParameters<T>): MockReturnType<T>
-      }) & { [P in keyof T]: T[P] }
+      })
 
 type PartialMaybePromise<T> =
   T extends Promise<Awaited<T>> ? Promise<Partial<Awaited<T>>> : Partial<T>
