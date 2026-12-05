@@ -46,6 +46,13 @@ export async function run(
     }),
   ])
 
+  let cancelled = false
+  const cancel = testRunner.cancel
+  testRunner.cancel = (reason) => {
+    cancelled = true
+    return cancel?.call(testRunner, reason)
+  }
+
   const offCancel = workerState.onCancel((reason) => {
     closeInspector(config)
     testRunner.cancel?.(reason)
@@ -62,6 +69,10 @@ export async function run(
   try {
     await traces.$(`vitest.test.runner.${method}`, async () => {
       for (const file of files) {
+        if (cancelled) {
+          break
+        }
+
         if (config.isolate) {
           moduleRunner.mocker?.reset()
           resetModules(workerState.evaluatedModules, true)
