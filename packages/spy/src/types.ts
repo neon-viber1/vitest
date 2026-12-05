@@ -386,22 +386,19 @@ export interface MockInstance<T extends Procedure | Constructable = Procedure> e
 /* oxlint-enable typescript/method-signature-style */
 
 export type Mock<T extends Procedure | Constructable = Procedure> = MockInstance<T> &
-  (T extends Constructable
-    ? T extends Procedure
-      ? // supports both `new Class()` and `Class()`
-        {
-          new (...args: ConstructorParameters<T>): InstanceType<T>
-          (...args: Parameters<T>): ReturnType<T>
-        }
-      : // supports only `new Class()`
-        {
-          new (...args: ConstructorParameters<T>): InstanceType<T>
-        }
-    : // any function can be called with the new keyword
+  (0 extends 1 & T
+    ? // keep `Mock<any>` from collapsing into `any`
       {
-        new (...args: MockParameters<T>): MockReturnType<T>
-        (...args: MockParameters<T>): MockReturnType<T>
-      }) & { [P in keyof T]: T[P] }
+        new (...args: any[]): any
+        (...args: any[]): any
+        [key: string]: any
+      }
+    : T extends Constructable
+      ? NoInfer<T>
+      : // any function can be called with the new keyword or without its `this` context
+        NoInfer<OmitThisParameter<T> & T> & {
+          new (...args: MockParameters<T>): MockReturnType<T>
+        })
 
 type PartialMaybePromise<T> =
   T extends Promise<Awaited<T>> ? Promise<Partial<Awaited<T>>> : Partial<T>

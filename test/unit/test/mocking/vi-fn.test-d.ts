@@ -1,4 +1,4 @@
-import type { Mock, MockResult, MockSettledResult } from 'vitest'
+import type { Mock, MockContext, MockResult, MockSettledResult } from 'vitest'
 import { expectTypeOf, test, vi } from 'vitest'
 
 type Procedure = (...args: any[]) => any
@@ -154,4 +154,156 @@ test('withImplementation returns correct type', () => {
     },
   )
   expectTypeOf(promisePromise).toEqualTypeOf<Promise<Mock<Procedure>>>()
+})
+
+test('mock of a generic function keeps its generics', () => {
+  function identity<U>(value: U): U {
+    return value
+  }
+
+  const mock = vi.fn<typeof identity>()
+
+  const _fn: typeof identity = mock
+  expectTypeOf(mock('a')).toEqualTypeOf<string>()
+  expectTypeOf(mock(1)).toEqualTypeOf<number>()
+  expectTypeOf(mock).toExtend<typeof identity>()
+})
+
+test('spy and vi.mocked of a generic function keep its generics', () => {
+  const obj = {
+    method<U>(value: U): U {
+      return value
+    },
+  }
+
+  const spy = vi.spyOn(obj, 'method')
+  const _method: typeof obj.method = spy
+  expectTypeOf(spy('a')).toEqualTypeOf<string>()
+  expectTypeOf(vi.mocked(obj.method)(1)).toEqualTypeOf<number>()
+})
+
+test('mock of a generic method can override the method', () => {
+  interface MyInterface {
+    someFunction: <U>(a: number) => U
+  }
+  interface MyMockedInterface extends MyInterface {
+    someFunction: Mock<MyInterface['someFunction']>
+  }
+
+  const mocked: MyMockedInterface = { someFunction: vi.fn<MyInterface['someFunction']>() }
+  const _original: MyInterface = mocked
+  expectTypeOf(mocked.someFunction<string>(1)).toEqualTypeOf<string>()
+})
+
+test('mock of an overloaded function keeps its overloads', () => {
+  interface Overloaded {
+    (x: string): string
+    (x: number): number
+  }
+
+  const mock = vi.fn<Overloaded>()
+
+  const _fn: Overloaded = mock
+  expectTypeOf(mock('a')).toEqualTypeOf<string>()
+  expectTypeOf(mock(1)).toEqualTypeOf<number>()
+})
+
+test('mock of a class keeps its construct signature', () => {
+  class Dog {
+    constructor(public name: string) {}
+  }
+  class Box<U> {
+    constructor(public value: U) {}
+  }
+
+  const DogMock = vi.fn(Dog)
+  const BoxMock = vi.fn(Box)
+
+  const _dog: typeof Dog = DogMock
+  const _box: typeof Box = BoxMock
+  expectTypeOf(new DogMock('a')).toEqualTypeOf<Dog>()
+  expectTypeOf(new BoxMock(1)).toEqualTypeOf<Box<number>>()
+  // @ts-expect-error wrong constructor argument
+  const _wrong = new DogMock(1)
+})
+
+test('mock of a plain function can still be called with new', () => {
+  function MyEs5Class(this: { status: string }) {
+    this.status = 'initialized'
+  }
+
+  const Mock = vi.fn<typeof MyEs5Class>()
+
+  expectTypeOf(new Mock()).toEqualTypeOf<void>()
+  expectTypeOf(Mock()).toEqualTypeOf<void>()
+})
+
+test('mock of a function keeps its static properties', () => {
+  const fn = Object.assign((x: number) => x, { meta: 'a' })
+
+  const mock = vi.fn(fn)
+
+  expectTypeOf(mock.meta).toEqualTypeOf<string>()
+  expectTypeOf(mock(1)).toEqualTypeOf<number>()
+})
+
+test('mock without a type argument accepts any arguments', () => {
+  const Mock = vi.fn()
+
+  expectTypeOf(Mock(1, 'a', {})).toEqualTypeOf<any>()
+  expectTypeOf(new Mock(1, 'a', {})).toEqualTypeOf<any>()
+  expectTypeOf(Mock).toEqualTypeOf<Mock<Procedure>>()
+})
+
+test('mock of any is not any', () => {
+  const Mock = vi.fn<any>()
+
+  expectTypeOf(Mock).not.toBeAny()
+  expectTypeOf(Mock.mock).toEqualTypeOf<MockContext<any>>()
+  // @ts-expect-error unknown mock state property
+  const _typo = Mock.mock.calsl
+  expectTypeOf(Mock(1, 'a')).toBeAny()
+  expectTypeOf(new Mock(1, 'a')).toBeAny()
+  const _fn: (x: number) => string = Mock
+})
+
+test('mock state of a generic function uses concrete types', () => {
+  function identity<U>(value: U): U {
+    return value
+  }
+
+  const mock = vi.fn<typeof identity>()
+
+  expectTypeOf(mock.mock.calls).toEqualTypeOf<[value: unknown][]>()
+  expectTypeOf(mock.mock.lastCall).toEqualTypeOf<[value: unknown] | undefined>()
+  expectTypeOf(mock.mock.results).toEqualTypeOf<MockResult<unknown>[]>()
+  expectTypeOf(mock.mockReturnValue).parameter(0).toEqualTypeOf<unknown>()
+  expectTypeOf(mock.mockImplementation).parameter(0).toEqualTypeOf<(value: unknown) => unknown>()
+  expectTypeOf<ReturnType<typeof mock>>().toEqualTypeOf<unknown>()
+  expectTypeOf<Parameters<typeof mock>>().toEqualTypeOf<[value: unknown]>()
+})
+
+test('mock of a function with a this type can be called without it', () => {
+  const mock = vi.fn<(this: { a: number }, x: number) => number>()
+
+  expectTypeOf(mock(1)).toEqualTypeOf<number>()
+  expectTypeOf(mock.call({ a: 1 }, 1)).toEqualTypeOf<number>()
+})
+
+test('mock rejects wrong argument types', () => {
+  const mock = vi.fn<(x: number) => void>()
+
+  // @ts-expect-error wrong argument type
+  mock('a')
+  // @ts-expect-error missing argument
+  mock()
+})
+
+test('vi.when infers the mocked function type', () => {
+  const mock = vi.fn<(x: number) => string>()
+
+  vi.when(mock).calledWith(1).thenReturn('a')
+  // @ts-expect-error wrong argument type
+  vi.when(mock).calledWith('a')
+  vi.when(vi.fn()).calledWith(0).thenReturn(0)
 })
