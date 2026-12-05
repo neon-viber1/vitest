@@ -1,7 +1,7 @@
 import { readdirSync, rmSync } from 'node:fs'
 import { resolve } from 'pathe'
 import { afterEach, describe, expect, test } from 'vitest'
-import { provider, runBrowserTests } from './utils'
+import { provider, runBrowserTests, runInlineBrowserTests } from './utils'
 
 const tracesFolder = resolve(import.meta.dirname, '../fixtures/trace-view/__traces__')
 const basicTestTracesFolder = resolve(tracesFolder, 'basic.test.ts')
@@ -184,5 +184,27 @@ describe.runIf(provider.name === 'playwright')('playwright tracing', () => {
     // the default reporter outputs attachments
     expect(stderr).toContain('❯ traces')
     expect(stderr).toContain('↳ __traces__/failing.special.ts/')
+  })
+
+  test('keeps non-ascii characters in trace file names', async () => {
+    const { stderr, root } = await runInlineBrowserTests(
+      {
+        'korean.test.ts': /* ts */ `
+          import { test } from 'vitest'
+
+          test('한글 테스트', () => {})
+          test('다른 테스트', () => {})
+        `,
+      },
+      { browser: { instances: [{ browser: 'chromium' }], trace: 'on' } },
+    )
+
+    expect(stderr).toBe('')
+    expect(readdirSync(resolve(root, '__traces__/korean.test.ts')).sort()).toMatchInlineSnapshot(`
+      [
+        "chromium-다른-테스트-0-0.trace.zip",
+        "chromium-한글-테스트-0-0.trace.zip",
+      ]
+    `)
   })
 })

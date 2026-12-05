@@ -1,5 +1,5 @@
 import type { TestFsStructure } from '../../test-utils'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'pathe'
 import { describe, expect, test } from 'vitest'
 import { runInlineTests } from '../../test-utils'
@@ -187,6 +187,32 @@ describe('failure screenshots', () => {
           - <root>/.vitest/attachments/failure-screenshots/basic.test.ts/chromium-soft-0-1.png"
       `)
     })
+  })
+
+  test('keeps non-ascii characters in screenshot names', async () => {
+    const failingTests = (names: string[]) => /* ts */ `
+      import { expect, test } from 'vitest'
+
+      ${names.map((name) => `test('${name}', () => { expect(1).toBe(2) })`).join('\n')}
+    `
+    const { root } = await runBrowserTests({
+      'korean.test.ts': failingTests(['한글 테스트', '다른 테스트']),
+      'ascii.test.ts': failingTests(['first fail', 'other fail']),
+    })
+
+    const screenshotsDir = resolve(root, '.vitest/attachments/failure-screenshots')
+    expect(readdirSync(resolve(screenshotsDir, 'korean.test.ts')).sort()).toMatchInlineSnapshot(`
+      [
+        "chromium-다른-테스트.png",
+        "chromium-한글-테스트.png",
+      ]
+    `)
+    expect(readdirSync(resolve(screenshotsDir, 'ascii.test.ts')).sort()).toMatchInlineSnapshot(`
+      [
+        "chromium-first-fail.png",
+        "chromium-other-fail.png",
+      ]
+    `)
   })
 
   test('each browser instance saves its own screenshot', async () => {

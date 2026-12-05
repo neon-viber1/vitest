@@ -142,7 +142,7 @@ function resolveTracesPath({ testPath, project }: BrowserCommandContext, name: s
     throw new Error(`This command can only be called inside a test file.`)
   }
   const options = project.config.browser!.trace
-  const sanitizedName = `${project.name.replace(/[^a-z0-9]/gi, '-')}-${name}.trace.zip`
+  const sanitizedName = `${project.name.replace(/[^\p{L}\p{N}\p{M}]/gu, '-')}-${name}.trace.zip`
   if (options.tracesDir) {
     return resolve(options.tracesDir, sanitizedName)
   }
@@ -152,7 +152,7 @@ function resolveTracesPath({ testPath, project }: BrowserCommandContext, name: s
     dir,
     '__traces__',
     base,
-    `${project.name.replace(/[^a-z0-9]/gi, '-')}-${name}.trace.zip`,
+    `${project.name.replace(/[^\p{L}\p{N}\p{M}]/gu, '-')}-${name}.trace.zip`,
   )
 }
 

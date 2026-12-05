@@ -471,7 +471,10 @@ function getFailureScreenshotName(
   retry: number,
   repeats: number,
 ) {
-  const name = `${projectName ? `${projectName}-` : ''}${test.fullTestName}`.replace(/\W/g, '-')
+  const name = `${projectName ? `${projectName}-` : ''}${test.fullTestName}`.replace(
+    /[^\p{L}\p{N}\p{M}_]/gu,
+    '-',
+  )
   const maxRetries = typeof test.retry === 'number' ? test.retry : (test.retry?.count ?? 0)
   // add '<name>-<repeat>-<retry>' suffix only when test enables retry or repeat
   if (!maxRetries && !test.repeats) {
@@ -481,6 +484,6 @@ function getFailureScreenshotName(
 }
 
 function getTraceName(task: Task, retryCount: number, repeatsCount: number) {
-  const name = getTestName(task, '-').replace(/[^a-z0-9]/gi, '-')
+  const name = getTestName(task, '-').replace(/[^\p{L}\p{N}\p{M}]/gu, '-')
   return `${name}-${repeatsCount}-${retryCount}`
 }
